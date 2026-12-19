@@ -1,0 +1,1 @@
+{"dependencies":{"@asentum/connect":"^0.2.1","react":"^18.3.1","react-dom":"^18.3.1"},"description":"PQ Notary web frontend: post-quantum document timestamping on Asentum testnet.","devDependencies":{"esbuild":"^0.28.2"},"name":"pq-notary-app","private":true,"scripts":{"build":"esbuild main.jsx --bundle --minify --outfile=bundle.js"},"version":"1.0.0"}
