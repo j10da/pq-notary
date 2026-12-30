@@ -51,8 +51,10 @@ a{color:var(--mint-strong)}
 /* ---------- Nav ---------- */
 .nav{
   position:sticky;top:0;z-index:40;
-  background:color-mix(in srgb, var(--bg) 86%, transparent);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:color-mix(in srgb, var(--bg) 94%, transparent);
+  /* No backdrop-filter here: it would become the containing block for the
+     wallet kit's position:fixed modal (rendered inside the nav), clipping
+     the pairing code off the top of phone screens. */
   border-bottom:1px solid var(--line);
 }
 .nav-in{display:flex;align-items:center;gap:14px;min-height:62px}
@@ -316,6 +318,25 @@ footer a:hover{color:#7fe6c4}
 }
 .toast.on{transform:translate(-50%,0);opacity:1}
 .hidden{display:none!important}
+
+/* Wallet kit modal (@asentum/connect, inline styles, no classes): keep the
+   whole dialog — pairing code included — inside phone viewports. The overlay
+   is the fixed-position direct child of #walletSlot; its dialog is its child. */
+#walletSlot > div[style*="position: fixed"]{
+  overflow-y:auto!important;
+  padding:max(12px, env(safe-area-inset-top,0px)) 12px max(12px, env(safe-area-inset-bottom,0px))!important;
+  -webkit-overflow-scrolling:touch;
+}
+#walletSlot > div[style*="position: fixed"] > div{
+  margin:auto!important;
+  max-height:calc(100dvh - 24px)!important;
+  overflow-y:auto!important;
+}
+@media (max-width:380px){
+  #walletSlot > div[style*="position: fixed"] span[style*="width: 40px"]{
+    width:34px!important;height:46px!important;font-size:21px!important;
+  }
+}
 </style>
 </head>
 <body>
