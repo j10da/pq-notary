@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>PQ Notary — Post-Quantum Document Stamping on Asentum</title>
+<meta name="description" content="Prove your document existed today. A SHA-256 hash is created in your browser, stamped with a Dilithium3 signature on Asentum, and verifiable by anyone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f1; --bg2:#e3ebe8; --panel:#ffffff; --panel2:#f4f8f6;
+  --ink:#0c1a17; --muted:#4c625c; --faint:#7d948d;
+  --line:#d3dfda; --line2:#bccfc8;
+  --mint:#0a8a68; --mint-strong:#067a5b; --mint-soft:#dcf2e9;
+  --gold:#b07d1e; --gold-soft:#f7ecd2;
+  --danger:#b42318; --danger-soft:#fdecea;
+  --hero-bg:#0a1714; --hero-ink:#ecf6f1; --hero-muted:#9dbcb2; --hero-line:#21423a;
+  --shadow:0 18px 44px -18px rgba(10,40,32,.28);
+  --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#081210; --bg2:#0b1a16; --panel:#0e201b; --panel2:#10261f;
+    --ink:#e9f4ef; --muted:#a7c2b8; --faint:#749086;
+    --line:#1d3830; --line2:#2a4a40;
+    --mint:#2fd6a4; --mint-strong:#25bd8d; --mint-soft:#12362b;
+    --gold:#e3b356; --gold-soft:#33280f;
+    --danger:#ff8a7a; --danger-soft:#3a1712;
+    --shadow:0 18px 44px -18px rgba(0,0,0,.65);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{animation:none!important;transition:none!important} }
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--mint-strong)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+/* ---------- Nav ---------- */
+.nav{
+  position:sticky;top:0;z-index:40;
+  background:color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.nav-in{display:flex;align-items:center;gap:14px;min-height:62px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;letter-spacing:.02em;font-size:1.02rem;padding:6px 0}
+.brand small{display:block;font-weight:600;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.seal-mark{width:36px;height:36px;flex:none}
+.nav-links{display:flex;gap:4px;margin-left:auto}
+.nav-links a{color:var(--muted);text-decoration:none;font-weight:600;font-size:.92rem;padding:10px 12px;border-radius:10px}
+.nav-links a:hover{color:var(--ink);background:var(--panel2)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid transparent;border-radius:12px;padding:11px 18px;
+  font-weight:700;font-size:.95rem;text-decoration:none;min-height:44px;
+  transition:transform .12s ease, background .15s ease, border-color .15s ease;
+}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--mint-strong);color:#fff}
+.btn-primary:hover{background:var(--mint)}
+@media (prefers-color-scheme: dark){ .btn-primary{color:#04241a} }
+.btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-ghost{background:var(--panel);border-color:var(--line2);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--mint)}
+.btn-sm{padding:8px 13px;min-height:38px;font-size:.88rem;border-radius:10px}
+.wallet-chip{white-space:nowrap;display:none;align-items:center;gap:8px;font-family:"JetBrains Mono",monospace;font-size:.82rem;font-weight:600;background:var(--mint-soft);color:var(--mint-strong);border:1px solid var(--line2);padding:8px 12px;border-radius:999px;min-height:38px}
+.wallet-chip.on{display:inline-flex}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mint);flex:none}
+@media (max-width:720px){ .nav-links{display:none} .nav .btn{margin-left:auto;white-space:nowrap} .brand small{white-space:nowrap;font-size:.6rem} .brand{font-size:.98rem} }
+
+
+/* ---------- Language switcher ---------- */
+.lang-switch{display:inline-flex;border:1px solid var(--line2);border-radius:999px;padding:3px;background:var(--panel);flex:none;margin-left:6px}
+.lang-switch button{border:0;background:transparent;color:var(--muted);font-weight:800;font-size:.8rem;padding:6px 11px;border-radius:999px;min-height:32px;letter-spacing:.04em}
+.lang-switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+@media (max-width:720px){
+  .nav-in{gap:7px}
+  .seal-mark{width:32px;height:32px}
+  .brand small{display:none}
+  .lang-switch{margin-left:auto}
+  .lang-switch button{padding:6px 8px}
+  .nav .btn{margin-left:0;padding:8px 10px;font-size:.85rem}
+  .wallet-chip{font-size:.74rem;padding:6px 9px}
+}
+
+/* ---------- Hero ---------- */
+.hero{background:var(--hero-bg);color:var(--hero-ink);position:relative;overflow:hidden}
+.hero::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(560px 320px at 85% -10%, rgba(47,214,164,.20), transparent 65%),
+    radial-gradient(480px 300px at -10% 110%, rgba(227,179,86,.12), transparent 65%);
+  pointer-events:none;
+}
+.hero-grid{
+  position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(var(--hero-line) 1px,transparent 1px),linear-gradient(90deg,var(--hero-line) 1px,transparent 1px);
+  background-size:56px 56px;
+  mask-image:radial-gradient(720px 420px at 70% 0%, #000 30%, transparent 78%);
+  -webkit-mask-image:radial-gradient(720px 420px at 70% 0%, #000 30%, transparent 78%);
+}
+.hero-in{position:relative;padding-top:56px;padding-bottom:88px;display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7fe6c4;border:1px solid var(--hero-line);background:rgba(47,214,164,.08);padding:7px 12px;border-radius:999px}
+h1{font-size:clamp(2.1rem,5.2vw,3.5rem);line-height:1.08;letter-spacing:-.02em;margin:20px 0 16px;font-weight:800}
+h1 em{font-family:"Newsreader",serif;font-style:italic;font-weight:500;color:#7fe6c4;letter-spacing:0}
+.hero p.lead{color:var(--hero-muted);font-size:1.08rem;max-width:34rem;margin:0 0 26px}
+.hero p.lead strong{color:var(--hero-ink)}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px}
+.hero .btn-ghost{background:transparent;border-color:var(--hero-line);color:var(--hero-ink)}
+.hero .btn-ghost:hover{border-color:#2fd6a4}
+.hero-facts{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:30px;padding-top:22px;border-top:1px solid var(--hero-line)}
+.hero-facts div{font-size:.88rem;color:var(--hero-muted)}
+.hero-facts b{display:block;color:var(--hero-ink);font-size:1rem}
+@media (max-width:880px){ .hero-in{grid-template-columns:1fr;padding-top:40px;padding-bottom:48px;gap:34px} }
+
+/* certificate mini in hero */
+.cert-mini{
+  background:#fdfbf5;color:#1c2a25;border-radius:16px;padding:24px 24px 20px;
+  box-shadow:0 30px 60px -20px rgba(0,0,0,.55);position:relative;transform:rotate(1.2deg);padding-bottom:88px;
+}
+.cert-mini::after{content:"";position:absolute;inset:9px;border:1px solid #d9cfae;border-radius:10px;pointer-events:none}
+.cert-mini h3{margin:0 0 2px;font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;color:#8a6d1f}
+.cert-mini .cert-title{font-family:"Newsreader",serif;font-size:1.55rem;font-weight:500;margin:0 0 14px}
+.cert-row{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px dashed #ddd3b4;font-size:.86rem}
+.cert-row span{color:#6d7a72}
+.cert-row b{font-weight:700;text-align:right;overflow-wrap:anywhere}
+.cert-hash{font-family:"JetBrains Mono",monospace;font-size:.72rem;line-height:1.6;background:#f4efdd;border-radius:8px;padding:9px 11px;word-break:break-all;margin-top:12px}
+.stamp-seal{
+  position:absolute;right:22px;bottom:10px;width:88px;height:88px;border-radius:50%;
+  border:2.5px solid rgba(10,138,104,.75);color:rgba(8,110,82,.9);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  transform:rotate(-12deg);font-weight:800;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;line-height:1.5;
+  background:rgba(220,242,233,.35);
+}
+.stamp-seal::before{content:"";position:absolute;inset:5px;border:1px solid rgba(10,138,104,.55);border-radius:50%}
+.stamp-seal .big{font-size:.78rem}
+@media (max-width:480px){ .stamp-seal{width:84px;height:84px} }
+
+/* ---------- Tool ---------- */
+section{padding:56px 0}
+.sec-head{max-width:40rem;margin-bottom:28px}
+.sec-head h2{font-size:clamp(1.6rem,3.6vw,2.2rem);letter-spacing:-.015em;line-height:1.15;margin:0 0 10px;font-weight:800}
+.sec-head p{color:var(--muted);margin:0}
+.tool{
+  background:var(--panel);border:1px solid var(--line);border-radius:22px;
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.tabs{display:flex;gap:6px;padding:14px 14px 0}
+.tab{
+  flex:1;border:1px solid var(--line);background:var(--panel2);color:var(--muted);
+  border-radius:13px;padding:13px 10px;font-weight:800;font-size:.98rem;min-height:50px;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+}
+.tab[aria-selected="true"]{background:var(--mint-soft);border-color:var(--mint);color:var(--mint-strong)}
+.tab svg{width:19px;height:19px;flex:none}
+.tool-body{padding:22px}
+@media (max-width:560px){ .tool-body{padding:16px} .tabs{padding:12px 12px 0} }
+.mode-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.chip{
+  border:1px solid var(--line2);background:var(--panel);color:var(--muted);
+  border-radius:999px;padding:9px 16px;font-weight:700;font-size:.9rem;min-height:40px;
+}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.drop{
+  border:2px dashed var(--line2);border-radius:16px;padding:34px 20px;text-align:center;
+  background:var(--panel2);transition:border-color .15s ease, background .15s ease;cursor:pointer;
+}
+.drop:hover,.drop.over{border-color:var(--mint);background:var(--mint-soft)}
+.drop svg{width:40px;height:40px;color:var(--mint-strong);margin-bottom:8px}
+.drop b{display:block;font-size:1.02rem}
+.drop span{color:var(--muted);font-size:.9rem}
+textarea,input[type="text"]{
+  width:100%;border:1px solid var(--line2);border-radius:13px;background:var(--panel2);
+  padding:14px 15px;font-size:1rem;line-height:1.5;
+}
+textarea{min-height:118px;resize:vertical}
+textarea:focus,input[type="text"]:focus{outline:2px solid var(--mint);outline-offset:1px;border-color:transparent}
+.hash-box{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:15px 16px;background:var(--panel2);display:none}
+.hash-box.on{display:block}
+.hash-box .hb-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.hash-box .hb-head b{font-size:.92rem}
+.pill{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:var(--mint-soft);color:var(--mint-strong)}
+.pill.gold{background:var(--gold-soft);color:var(--gold)}
+.hash-val{font-family:"JetBrains Mono",monospace;font-size:.84rem;line-height:1.65;word-break:break-all}
+.file-meta{color:var(--muted);font-size:.88rem;margin-top:6px}
+.tool-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.tool-actions .btn-primary{flex:1;min-width:200px;padding:14px 20px;font-size:1rem;border-radius:13px}
+.note{color:var(--faint);font-size:.85rem;margin-top:14px;display:flex;gap:8px;align-items:flex-start}
+.note svg{width:16px;height:16px;flex:none;margin-top:2px}
+
+/* progress */
+.progress{display:none;margin-top:20px;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel2)}
+.progress.on{display:block}
+.step{display:flex;gap:12px;align-items:flex-start;padding:7px 0;color:var(--faint);font-weight:600;font-size:.94rem}
+.step .ic{width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);flex:none;display:flex;align-items:center;justify-content:center;font-size:.72rem;background:var(--panel)}
+.step.doing{color:var(--ink)}
+.step.doing .ic{border-color:var(--mint);border-top-color:transparent;animation:spin .8s linear infinite}
+.step.done{color:var(--muted)}
+.step.done .ic{border-color:var(--mint);background:var(--mint-soft);color:var(--mint-strong);animation:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* result certificate */
+.result{display:none;margin-top:22px}
+.result.on{display:block;animation:rise .45s ease}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.result-banner{display:flex;gap:12px;align-items:center;background:var(--mint-soft);border:1px solid var(--mint);color:var(--mint-strong);border-radius:14px;padding:14px 16px;font-weight:800;margin-bottom:16px}
+.result-banner svg{width:24px;height:24px;flex:none}
+.result-banner small{display:block;font-weight:600;color:var(--muted)}
+.cert-full{position:relative}
+.cert-full{transform:none}
+.result-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.result-actions .btn{flex:1;min-width:150px}
+.verify-out{display:none;margin-top:18px}
+.verify-out.on{display:block;animation:rise .4s ease}
+.verify-card{border-radius:14px;padding:18px;border:1px solid var(--line);background:var(--panel2)}
+.verify-card.ok{border-color:var(--mint);background:var(--mint-soft)}
+.verify-card.miss{border-color:var(--gold);background:var(--gold-soft)}
+.verify-card h3{margin:0 0 6px;font-size:1.08rem}
+.verify-card p{margin:0;color:var(--muted);font-size:.94rem}
+.verify-card .mono{font-size:.8rem;word-break:break-all}
+
+/* ---------- Steps / why ---------- */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:820px){ .grid3{grid-template-columns:1fr} }
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+.card .num{
+  width:40px;height:40px;border-radius:12px;background:var(--mint-soft);color:var(--mint-strong);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem;margin-bottom:14px;
+}
+.card h3{margin:0 0 8px;font-size:1.08rem}
+.card p{margin:0;color:var(--muted);font-size:.95rem}
+.card p b{color:var(--ink)}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+@media (max-width:820px){ .split{grid-template-columns:1fr} }
+.compare{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.compare table{width:100%;border-collapse:collapse;font-size:.93rem}
+.compare th,.compare td{padding:13px 16px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+.compare th{border-top:none;background:var(--panel2);font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.compare td:first-child{color:var(--muted);font-weight:600;width:34%}
+.compare .yes{color:var(--mint-strong);font-weight:800}
+.compare .no{color:var(--danger);font-weight:700}
+.use-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.use-list li{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 17px}
+.use-list svg{width:22px;height:22px;flex:none;color:var(--mint-strong);margin-top:2px}
+.use-list b{display:block}
+.use-list span{color:var(--muted);font-size:.93rem}
+
+/* feed */
+.feed{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.feed-head{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.feed-head b{font-size:1rem}
+.live-dot{width:9px;height:9px;border-radius:50%;background:var(--mint);animation:pulse 1.8s ease infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(47,214,164,.45)}50%{box-shadow:0 0 0 7px rgba(47,214,164,0)}}
+.feed-head span{margin-left:auto;color:var(--faint);font-size:.85rem}
+.feed-row{display:flex;gap:14px;align-items:center;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.feed-row:first-of-type{border-top:none}
+.feed-ic{width:38px;height:38px;border-radius:11px;background:var(--mint-soft);color:var(--mint-strong);display:flex;align-items:center;justify-content:center;flex:none}
+.feed-ic svg{width:19px;height:19px}
+.feed-main{min-width:0;flex:1}
+.feed-main b{display:block;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed-main span{font-family:"JetBrains Mono",monospace;font-size:.76rem;color:var(--faint);word-break:break-all}
+.feed-when{color:var(--muted);font-size:.86rem;text-align:right}
+@media (max-width:560px){ .feed-when{width:100%;text-align:left;padding-left:52px} .feed-main b{white-space:normal} }
+.feed-when .pill{display:inline-block;margin-top:3px}
+
+/* faq */
+.faq details{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.faq summary{padding:17px 20px;font-weight:800;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:14px;align-items:center;min-height:52px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:1.3rem;color:var(--mint-strong);font-weight:700;flex:none}
+.faq details[open] summary::after{content:"–"}
+.faq .faq-body{padding:0 20px 18px;color:var(--muted)}
+.faq .faq-body p{margin:0 0 10px}
+.faq .faq-body p:last-child{margin:0}
+
+/* footer */
+footer{background:var(--hero-bg);color:var(--hero-muted);padding:44px 0 calc(40px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+.foot-grid{display:grid;grid-template-columns:1.2fr .8fr .8fr;gap:30px}
+@media (max-width:760px){ .foot-grid{grid-template-columns:1fr} }
+footer h4{color:var(--hero-ink);margin:0 0 12px;font-size:.95rem}
+footer a{color:var(--hero-muted);text-decoration:none;display:inline-block;padding:5px 0}
+footer a:hover{color:#7fe6c4}
+.contract{font-family:"JetBrains Mono",monospace;font-size:.78rem;word-break:break-all;background:rgba(255,255,255,.05);border:1px solid var(--hero-line);border-radius:10px;padding:11px 13px;color:var(--hero-ink)}
+.foot-bottom{margin-top:32px;padding-top:20px;border-top:1px solid var(--hero-line);font-size:.86rem;display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:space-between}
+
+/* modal */
+.modal-back{position:fixed;inset:0;background:rgba(4,14,11,.62);backdrop-filter:blur(4px);z-index:80;display:none;align-items:flex-end;justify-content:center;padding:16px}
+.modal-back.on{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:20px;max-width:440px;width:100%;padding:26px;box-shadow:var(--shadow);animation:rise .3s ease}
+@media (min-width:640px){ .modal-back{align-items:center} }
+.modal h3{margin:0 0 6px;font-size:1.25rem}
+.modal p{color:var(--muted);margin:0 0 18px;font-size:.95rem}
+.wallet-opt{display:flex;gap:13px;align-items:center;width:100%;text-align:left;border:1px solid var(--line2);background:var(--panel2);border-radius:14px;padding:15px 16px;margin-bottom:10px;min-height:64px}
+.wallet-opt:hover{border-color:var(--mint)}
+.wallet-opt svg{width:26px;height:26px;color:var(--mint-strong);flex:none}
+.wallet-opt b{display:block}
+.wallet-opt span{color:var(--muted);font-size:.88rem}
+.toast{
+  position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  transform:translate(-50%,80px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);font-weight:700;font-size:.92rem;
+  padding:13px 20px;border-radius:999px;z-index:90;transition:transform .3s ease,opacity .3s ease;max-width:calc(100vw - 32px);text-align:center;
+}
+.toast.on{transform:translate(-50%,0);opacity:1}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#atas" aria-label="PQ Notary">
+      <svg class="seal-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" stroke="#0a8a68" stroke-width="3"/>
+        <circle cx="24" cy="24" r="15.5" stroke="#b07d1e" stroke-width="1.6" stroke-dasharray="3 3.4"/>
+        <path d="M16.5 24.5l5.2 5.2L32 19.4" stroke="#0a8a68" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>PQ Notary<small>Post-Quantum · Asentum</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Navigasi">
+      <a href="#cap">Cap Dokumen</a>
+      <a href="#cara">Cara Kerja</a>
+      <a href="#kenapa">Kenapa PQ</a>
+      <a href="#terbaru">Cap Terbaru</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="lang-switch" role="group" aria-label="Language / Bahasa">
+      <button type="button" id="langEn" aria-pressed="true">EN</button>
+      <button type="button" id="langId" aria-pressed="false">ID</button>
+    </div>
+    <span id="walletSlot"></span>
+  </div>
+</header>
+
+<div class="hero" id="atas">
+  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="wrap hero-in">
+    <div>
+      <span class="eyebrow"><span class="dot"></span> Live di testnet Asentum</span>
+      <h1>Bukti dokumenmu sudah ada — <em>sebelum</em> siapa pun bisa menyangkalnya.</h1>
+      <p class="lead">Cap sidik jari dokumenmu ke blockchain Asentum dengan tanda tangan <strong>Dilithium3</strong> yang tahan komputer kuantum. File-nya <strong>tidak pernah meninggalkan perangkatmu</strong> — yang naik ke chain hanya hash-nya.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#cap">Cap dokumen sekarang</a>
+        <a class="btn btn-ghost" href="#verifikasi" data-goto-verify>Verifikasi sebuah cap</a>
+      </div>
+      <div class="hero-facts">
+        <div><b>0 file diunggah</b>hash dibuat lokal di browser</div>
+        <div><b>Dilithium3</b>tanda tangan post-quantum</div>
+        <div><b>Verifikasi publik</b>siapa pun, tanpa akun</div>
+      </div>
+    </div>
+    <div class="cert-mini" aria-label="Latest stamp certificate">
+      <h3>Sertifikat Cap · PQ Notary</h3>
+      <p class="cert-title">Dokumen ini tercatat di Asentum</p>
+      <div class="cert-row"><span>Dokumen</span><b id="heroCertName">—</b></div>
+      <div class="cert-row"><span>Dicatat</span><b id="heroCertTime">—</b></div>
+      <div class="cert-row"><span>Penanda tangan</span><b class="mono" style="font-size:.78rem" id="heroCertWallet">—</b></div>
+      <div class="cert-row"><span>Status</span><b style="color:#067a5b">Final ✓</b></div>
+      <div class="cert-hash" id="heroCertHash">SHA-256&nbsp; —</div>
+      <div class="stamp-seal" aria-hidden="true"><span class="big">PQ Notary</span><span>Dilithium3</span><span>Asentum</span></div>
+    </div>
+  </div>
+</div>
+
+<main>
+<!-- ============ TOOL ============ -->
+<section id="cap" style="padding-top:44px">
+  <div class="wrap">
+    <div class="tool" id="toolCard">
+      <div class="tabs" role="tablist" aria-label="Mode">
+        <button class="tab" id="tabStamp" role="tab" aria-selected="true" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21h14"/><path d="M6 21v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/><path d="M12 3a3 3 0 0 1 3 3c0 2-1 3-1 5h-4c0-2-1-3-1-5a3 3 0 0 1 3-3z"/><path d="M9 17h6"/></svg>
+          Cap Dokumen
+        </button>
+        <button class="tab" id="tabVerify" role="tab" aria-selected="false" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>
+          Verifikasi
+        </button>
+      </div>
+
+      <!-- STAMP PANEL -->
+      <div class="tool-body" id="panelStamp" role="tabpanel">
+        <div class="mode-row" role="group" aria-label="Jenis masukan">
+          <button class="chip" id="modeFile" aria-pressed="true" type="button">File dokumen</button>
+          <button class="chip" id="modeText" aria-pressed="false" type="button">Teks langsung</button>
+        </div>
+
+        <div id="fileInputWrap">
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Pilih file untuk dicap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <b>Tarik file ke sini, atau ketuk untuk memilih</b>
+            <span>PDF, foto, arsip — apa pun. File tetap di perangkatmu.</span>
+          </div>
+          <input type="file" id="filePicker" class="hidden" aria-hidden="true" tabindex="-1">
+        </div>
+
+        <div id="textInputWrap" class="hidden">
+          <label for="textInput" style="font-weight:700;display:block;margin-bottom:8px">Tulis teks yang mau dicap</label>
+          <textarea id="textInput" placeholder="Contoh: Saya menyatakan karya ini selesai pada hari ini, 31 Desember 2026…"></textarea>
+        </div>
+
+        <div class="hash-box" id="hashBox">
+          <div class="hb-head"><b>Sidik jari dokumen (SHA-256)</b><span class="pill">Dibuat lokal</span></div>
+          <div class="hash-val" id="hashVal">—</div>
+          <div class="file-meta" id="fileMeta"></div>
+        </div>
+
+        <div class="tool-actions">
+          <button class="btn btn-primary" id="stampBtn" type="button" disabled>Cap di Asentum</button>
+          <button class="btn btn-ghost" id="copyHashBtn" type="button" disabled>Salin hash</button>
+        </div>
+        <p class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <span>The hash is computed in this browser and never uploaded. Stamping records only the hash in the PQ Notary contract on Asentum testnet — free, and signed by your own wallet.</span>
+        </p>
+
+        <div class="progress" id="progress" aria-live="polite">
+          <div class="step" data-step="0"><span class="ic">1</span> Hash SHA-256 dibuat di perangkat</div>
+          <div class="step" data-step="1"><span class="ic">2</span> Menunggu tanda tangan wallet (Dilithium3)</div>
+          <div class="step" data-step="2"><span class="ic">3</span> Konfirmasi cepat dari jaringan Asentum</div>
+          <div class="step" data-step="3"><span class="ic">4</span> Final — cap tercatat permanen</div>
+        </div>
+
+        <div class="result" id="result">
+          <div class="result-banner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M8.2 12.4l2.6 2.6 5-5.4"/></svg>
+            <span>Dokumen berhasil dicap<small id="resultSub">Sertifikatmu siap dibagikan — siapa pun bisa memverifikasinya.</small></span>
+          </div>
+          <div class="cert-mini cert-full">
+            <h3>Sertifikat Cap · PQ Notary</h3>
+            <p class="cert-title">Dokumen ini tercatat di Asentum</p>
+            <div class="cert-row"><span>Dokumen</span><b id="certName">—</b></div>
+            <div class="cert-row"><span>Dicatat</span><b id="certTime">—</b></div>
+            <div class="cert-row"><span>Penanda tangan</span><b class="mono" style="font-size:.78rem" id="certWallet">—</b></div>
+            <div class="cert-row"><span>Transaksi</span><b class="mono" style="font-size:.78rem" id="certTx">—</b></div>
+            <div class="cert-row"><span>Status</span><b style="color:#067a5b" id="certStatus">Final ✓</b></div>
+            <div class="cert-hash" id="certHash">SHA-256&nbsp; —</div>
+            <div class="stamp-seal" aria-hidden="true"><span class="big">PQ Notary</span><span>Dilithium3</span><span>Asentum</span></div>
+          </div>
+          <div class="result-actions">
+            <button class="btn btn-primary" id="downloadCertBtn" type="button">Unduh sertifikat</button>
+            <button class="btn btn-ghost" id="copyVerifyBtn" type="button">Salin tautan verifikasi</button>
+            <button class="btn btn-ghost" id="againBtn" type="button">Cap dokumen lain</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VERIFY PANEL -->
+      <div class="tool-body hidden" id="panelVerify" role="tabpanel">
+        <div id="verifikasi">
+          <label for="verifyInput" style="font-weight:700;display:block;margin-bottom:8px">Tempel hash dokumen</label>
+          <input type="text" id="verifyInput" class="mono" style="font-size:.9rem" placeholder="64 hex characters" autocomplete="off" spellcheck="false">
+          <p class="note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <span>Verifikasi tidak butuh wallet dan tidak butuh akun. Punya file aslinya? Cap ulang di tab sebelah — hash yang sama berarti dokumen yang sama, byte demi byte.</span>
+          </p>
+          <div class="tool-actions">
+            <button class="btn btn-primary" id="verifyBtn" type="button">Periksa cap</button>
+            <button class="btn btn-ghost" id="verifySampleBtn" type="button">Coba contoh hash</button>
+          </div>
+          <div class="verify-out" id="verifyOut"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CARA KERJA ============ -->
+<section id="cara" style="padding-top:8px">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Tiga langkah, tanpa unggah apa pun</h2>
+      <p>Notaris klasik menyimpan salinan dokumenmu. PQ Notary tidak menyimpan apa-apa selain sidik jarinya — dan sidik jari itu tidak bisa dibalik menjadi dokumen.</p>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <div class="num">1</div>
+        <h3>Hash dibuat di perangkatmu</h3>
+        <p>Browser menghitung <b>SHA-256</b> dari file atau teksmu secara lokal. Ubah satu huruf saja, hash-nya berubah total. File aslinya tidak pernah dikirim ke mana pun.</p>
+      </div>
+      <div class="card">
+        <div class="num">2</div>
+        <h3>Dicap dengan Dilithium3</h3>
+        <p>Wallet Asentum-mu menandatangani hash itu dengan <b>Dilithium3</b>, skema tanda tangan post-quantum standar NIST — bukan ECDSA yang bisa dipecahkan komputer kuantum.</p>
+      </div>
+      <div class="card">
+        <div class="num">3</div>
+        <h3>Siapa pun bisa memeriksa</h3>
+        <p>Cap tercatat permanen di chain beserta waktunya. Bagikan sertifikat atau tautan verifikasinya; pemeriksa tidak perlu percaya padamu — <b>mereka memeriksa chain-nya langsung</b>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ KENAPA PQ ============ -->
+<section id="kenapa" style="padding-top:8px">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Kenapa harus post-quantum, kenapa sekarang</h2>
+      <p>Bukti keberadaan dokumen harus awet puluhan tahun. Tanda tangan yang aman hari ini tapi bisa dipalsukan komputer kuantum besok membuat cap lama tidak lagi bisa dipercaya — penyerang bahkan bisa memalsukan cap bertanggal mundur. Dilithium3 menutup celah itu sejak hari pertama.</p>
+    </div>
+    <div class="split">
+      <div class="compare" role="table" aria-label="Perbandingan tanda tangan">
+        <table>
+          <thead><tr><th></th><th>PQ Notary</th><th>Cap biasa (ECDSA)</th></tr></thead>
+          <tbody>
+            <tr><td>Tahan komputer kuantum</td><td class="yes">Ya — Dilithium3</td><td class="no">Tidak</td></tr>
+            <tr><td>File diunggah ke server</td><td class="yes">Tidak pernah</td><td>Sering kali ya</td></tr>
+            <tr><td>Verifikasi tanpa akun</td><td class="yes">Publik, selamanya</td><td>Tergantung penyedia</td></tr>
+            <tr><td>Bukti waktu</td><td class="yes">Waktu blok Asentum</td><td>Jam server penyedia</td></tr>
+            <tr><td>Kalau penyedia tutup</td><td class="yes">Cap tetap di chain</td><td>Bukti ikut hilang</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="use-list">
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span><b>Karya &amp; ide</b><span>Cap naskah, desain, atau kode sebelum dibagikan — jejak waktu bahwa versi itu sudah ada di tanganmu.</span></span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+          <span><b>Kontrak &amp; kesepakatan</b><span>Versi final yang disepakati kedua pihak, terkunci hash-nya.</span></span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg>
+          <span><b>Foto &amp; bukti lapangan</b><span>Cap foto kondisi barang, lokasi, atau kejadian selagi masih segar.</span></span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+          <span><b>Riset &amp; catatan</b><span>Jejak waktu untuk temuan, dataset, dan jurnal sebelum dipublikasikan.</span></span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEED ============ -->
+<section id="terbaru" style="padding-top:8px">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Cap terbaru di jaringan</h2>
+      <p>Umpan publik dari kontrak PQ Notary — hash dan waktunya terbuka, isi dokumennya tetap rahasia pemiliknya.</p>
+    </div>
+    <div class="feed">
+      <div class="feed-head"><span class="live-dot"></span><b>Umpan cap</b><span>live</span></div>
+      <div id="feedList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section id="faq" style="padding-top:8px">
+  <div class="wrap">
+    <div class="sec-head"><h2>Sering ditanyakan</h2></div>
+    <div class="faq">
+      <details>
+        <summary>Apakah file saya diunggah ke server?</summary>
+        <div class="faq-body"><p>Tidak. Hash SHA-256 dihitung di browser perangkatmu, dan hanya hash 64 karakter itulah yang dikirim ke kontrak di Asentum. Dari hash, isi dokumen tidak bisa direkonstruksi.</p></div>
+      </details>
+      <details>
+        <summary>Apa yang sebenarnya dibuktikan cap ini?</summary>
+        <div class="faq-body"><p>Bahwa dokumen dengan hash persis itu sudah ada selambat-lambatnya pada waktu cap tercatat, dan wallet penanda tangan yang mencatatnya. Cap tidak membuktikan isi dokumen benar, dan bukan pengganti akta notaris untuk keperluan hukum formal.</p></div>
+      </details>
+      <details>
+        <summary>Bagaimana cara orang lain memverifikasi?</summary>
+        <div class="faq-body"><p>Bagikan sertifikat atau tautan verifikasinya. Pemeriksa membuka tautan itu — atau menghitung hash file aslinya sendiri — lalu mencocokkannya dengan catatan di chain. Tanpa akun, tanpa wallet, tanpa percaya pada PQ Notary.</p></div>
+      </details>
+      <details>
+        <summary>Wallet apa yang dipakai?</summary>
+        <div class="faq-body"><p>Wallet Asentum lewat kit resmi <span class="mono">@asentum/connect</span>: di HP melalui kode enam digit dari bot Telegram, di desktop melalui ekstensi. Seed phrase tidak pernah diminta halaman ini.</p></div>
+      </details>
+      <details>
+        <summary>Kenapa Dilithium3, bukan tanda tangan biasa?</summary>
+        <div class="faq-body"><p>Asentum memakai Dilithium3, skema tanda tangan post-quantum yang distandardisasi NIST (ML-DSA). Bukti keberadaan dokumen harus bisa dipercaya puluhan tahun; tanda tangan klasik berisiko dipalsukan begitu komputer kuantum cukup kuat, termasuk memalsukan cap lama.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <h4>PQ Notary</h4>
+        <p style="margin:0 0 14px;max-width:22rem">Cap dokumen post-quantum di blockchain Asentum. Hash lokal, tanda tangan Dilithium3, verifikasi publik.</p>
+        <div class="contract">Kontrak testnet<br>ase1t72kpa78tndg94dd7yl3wapyhhx6au4ejxxxs5</div>
+      </div>
+      <div>
+        <h4>Produk</h4>
+        <a href="#cap">Cap dokumen</a><br>
+        <a href="#verifikasi" data-goto-verify>Verifikasi cap</a><br>
+        <a href="#terbaru">Cap terbaru</a><br>
+        <a href="https://asentum.nexus-command.app/" target="_blank" rel="noopener">Operator tools ↗</a>
+      </div>
+      <div>
+        <h4>Terbuka</h4>
+        <a href="https://github.com/j10da/pq-notary" target="_blank" rel="noopener">Kode sumber di GitHub ↗</a><br>
+        <a href="https://www.asentum.com/workers" target="_blank" rel="noopener">Asentum Workers ↗</a><br>
+        <a href="#faq">FAQ</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>PQ Notary · dibangun di Asentum testnet</span>
+      <span>Dokumenmu tetap milikmu — yang tercatat hanya sidik jarinya.</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>

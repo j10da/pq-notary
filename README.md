@@ -32,6 +32,11 @@ who stamped it, in which block, and when.
   finalized, instead of making you wait for finality before seeing a result.
 - **Private by design** — only the hash is published. A hash reveals nothing
   about the document behind it.
+- **Bilingual UI** — English by default, with an Indonesian option.
+- **Shareable proof** — every stamp produces a downloadable certificate and
+  a verification link (`#verify=<hash>`) anyone can open without a wallet.
+- **Live stamp feed** — the latest stamps are read straight from the
+  contract (`stampCount` + `getStamp`), never hard-coded.
 - **Immutable records** — stamps cannot be altered or deleted. The deployer
   can pause new stamps only; there is no upgrade path.
 
@@ -40,7 +45,13 @@ who stamped it, in which block, and when.
 - `contract/pq-notary.js` — the on-chain contract source (Asentum JavaScript
   contract): `stamp(hash, title)`, `getStamps(hash)`, `getStamp(id)`,
   `stampCount()`, `firstStampAt(hash)`.
-- `app/main.jsx` — the web frontend (React + `@asentum/connect`).
+- `app/main.jsx` — wallet bridge (React + `@asentum/connect`): connect
+  button, contract calls, fast confirmations.
+- `app/design.js` — page behaviour: local hashing, bilingual UI,
+  certificate rendering, live feed and verification reads.
+- `app/template.html` — page markup and styles.
+- `app/build.mjs` — bundles everything into a single-file `index.html`
+  plus a Cloudflare Worker module that serves it.
 - `app/package.json` — frontend dependencies and build script.
 
 ## Run the frontend locally
@@ -48,7 +59,7 @@ who stamped it, in which block, and when.
 ```bash
 cd app
 npm install
-npm run build   # bundles main.jsx with esbuild
+npm run build   # writes ../index.html and ../worker.js
 ```
 
 Serve the built page with any static file server. The app talks to the public
